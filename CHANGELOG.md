@@ -3,6 +3,13 @@
 Formato `MAYOR.MENOR.PARCHE`. Las tres versiones (`package.json`,
 `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`) siempre coinciden.
 
+## v0.5.4 — 2026-09-18
+
+Privacidad: el nombre de la persona responsable deja de estar escrito en el
+código y pasa a capturarse en **Configuración → Datos predeterminados** (vive en
+los datos locales de la oficina, no en el repositorio). Los respaldos anteriores
+se abren sin cambios: el campo se completa solo y la oficina lo escribe una vez.
+
 ## v0.5.3 — 2026-09-18
 
 Primera versión publicada en GitHub como repositorio público de la Oficina 3006.

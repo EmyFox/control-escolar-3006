@@ -1,11 +1,11 @@
 import ExcelJS from 'exceljs';
 import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
-import { type ExamRequest, type Student, type StudentDocument, RESPONSIBLE, totals, pages, validateExport, money } from './domain';
+import { type ExamRequest, type Student, type StudentDocument, totals, pages, validateExport, money } from './domain';
 import { base64Bytes } from './storage';
 export type AssetLoader=(path:string)=>Promise<Uint8Array>;
 const loadAsset:AssetLoader=async(path)=>{const r=await fetch(path);if(!r.ok)throw Error('No se pudo cargar el formato base.');return new Uint8Array(await r.arrayBuffer());};
-export async function requestExcel(request:ExamRequest,assets:AssetLoader=loadAsset){
+export async function requestExcel(request:ExamRequest,assets:AssetLoader=loadAsset,responsible=''){
  validateExport(request);
  const template=new ExcelJS.Workbook();await template.xlsx.load(await assets('/solicitud-base.xlsx') as never);
  const workbook=new ExcelJS.Workbook();workbook.creator='CEPA';workbook.calcProperties.fullCalcOnLoad=true;
@@ -32,7 +32,7 @@ export async function requestExcel(request:ExamRequest,assets:AssetLoader=loadAs
   }
   sheet.getCell('D34').value={formula:'COUNTA(C12:C29)',result:entries.length};
   sheet.getCell('F34').value={formula:'SUM(J12:J29)',result:totals(entries).exams};
-  sheet.getCell('E37').value=RESPONSIBLE;
+  sheet.getCell('E37').value=responsible||null;
   sheet.mergeCells('K37:L37');sheet.getCell('K37').value=totals(entries).payment;sheet.getCell('K37').numFmt='"$"#,##0.00';
   sheet.mergeCells('K39:L39');sheet.getCell('K39').value=request.receipt;sheet.getCell('K39').alignment={wrapText:true,horizontal:'right'};
   sheet.getCell('B40').value=`TOTAL DE LA SOLICITUD: ${all.students} estudiantes · ${all.exams} exámenes · ${money(all.payment)}`;
@@ -65,8 +65,8 @@ function fitText(page:PDFPage,font:PDFFont,value:string,x:number,y:number,width:
  const top=y+(height+lines.length*fs*1.16)/2-fs;
  lines.forEach((line,i)=>page.drawText(line,{x:center?x+(width-font.widthOfTextAtSize(line,fs))/2:x,y:top-i*fs*1.16,size:fs,font,color:ink}));
 }
-export async function requestPdf(request:ExamRequest,assets:AssetLoader=loadAsset){
- validateExport(request);const pdf=await PDFDocument.create();pdf.setTitle(`Solicitud ${request.stage} - ${request.site}`);pdf.setAuthor(RESPONSIBLE);
+export async function requestPdf(request:ExamRequest,assets:AssetLoader=loadAsset,responsible=''){
+ validateExport(request);const pdf=await PDFDocument.create();pdf.setTitle(`Solicitud ${request.stage} - ${request.site}`);pdf.setAuthor(responsible||'OFICINA 3006 CONTROL ESCOLAR');
  const font=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold),logo=await pdf.embedJpg(await assets('/brand/image1.jpeg'));
  const chunks=pages(request.entries),total=totals(request.entries);
  for(const [index,entries]of chunks.entries()){
@@ -93,7 +93,7 @@ export async function requestPdf(request:ExamRequest,assets:AssetLoader=loadAsse
   fitText(p,font,note,26,100,956,7,22);
   const t=totals(entries);fitText(p,bold,`TOTAL DE ESTUDIANTES: ${t.students}     TOTAL DE EXÁMENES SOLICITADOS: ${t.exams}`,26,77,610,9,22);
   fitText(p,bold,`TOTAL PAGADO: ${money(t.payment)}`,708,77,274,9,22);
-  p.drawLine({start:{x:150,y:48},end:{x:500,y:48},thickness:.5,color:gray});fitText(p,bold,RESPONSIBLE,150,48,350,9,20,true);
+  p.drawLine({start:{x:150,y:48},end:{x:500,y:48},thickness:.5,color:gray});fitText(p,bold,responsible,150,48,350,9,20,true);
   fitText(p,font,'NOMBRE Y FIRMA DEL RESPONSABLE DE SOLICITUD',150,31,350,7,18,true);
   fitText(p,font,`No. RECIBO BANCARIO: ${request.receipt||'________________'}`,650,34,332,8,28);
   fitText(p,font,`TOTAL DE LA SOLICITUD: ${total.students} estudiantes · ${total.exams} exámenes · ${money(total.payment)}`,26,10,956,8,18,true);
@@ -103,7 +103,7 @@ export async function requestPdf(request:ExamRequest,assets:AssetLoader=loadAsse
 export async function validateDocument(data:string,mime:string){const bytes=base64Bytes(data);if(mime==='application/pdf'){const pdf=await PDFDocument.load(bytes);if(!pdf.getPageCount())throw Error('El PDF no contiene páginas.');}else{const p=await PDFDocument.create();if(mime==='image/png')await p.embedPng(bytes);else await p.embedJpg(bytes);}}
 export async function dossierPdf(student:Student,documents:StudentDocument[],assets:AssetLoader=loadAsset){
  if(!documents.length)throw Error('Agrega al menos un documento al expediente.');
- const pdf=await PDFDocument.create();pdf.setTitle(`Expediente - ${student.name}`);pdf.setAuthor(RESPONSIBLE);
+ const pdf=await PDFDocument.create();pdf.setTitle(`Expediente - ${student.name}`);pdf.setAuthor('OFICINA 3006 CONTROL ESCOLAR');
  const font=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
  const logo=await pdf.embedJpg(await assets('/brand/image1.jpeg'));const cover=pdf.addPage([612,792]);cover.drawImage(logo,{x:36,y:690,width:540,height:540*logo.height/logo.width});
  fitText(cover,bold,'EXPEDIENTE DEL ESTUDIANTE PARA INSCRIPCIÓN',36,616,540,19,35);fitText(cover,bold,student.name,36,565,540,16,45);

@@ -1,6 +1,6 @@
 [package]
 name = "cepa-control-escolar"
-version = "0.5.3"
+version = "0.5.4"
 description = "Control local de alumnos, solicitudes y expedientes CEPA"
 authors = ["CEPA"]
 edition = "2021"

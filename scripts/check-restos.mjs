@@ -13,7 +13,7 @@ for (const s of dump) {
   const c8 = (s.C8 || '');
   if (/2602|2604[^bB]?|2605[^bB]?|2609[^bB]?/.test(c8) && /miramar/i.test(s.sheet + s.file) && !/tec|cerro|calzada|chac|tancoco|escondida/i.test(s.E8 || '')) {
     console.log('### ' + s.file + ' | ' + s.sheet + ' C8=[' + s.C8 + '] E8=[' + s.E8 + ']');
-    for (const r of (s.rows || []).filter(r => r.E && !/MATRICULA|^NOMBRE|NOTA:|TOTAL|FIRMA|LUDIVINA|REPONSABLE/i.test(r.E)).slice(0, 8))
+    for (const r of (s.rows || []).filter(r => r.E && !/MATRICULA|^NOMBRE|NOTA:|TOTAL|FIRMA|LIC\.|REPONSABLE/i.test(r.E)).slice(0, 8))
       console.log('  f' + r.r + ' ' + r.C + ' ' + r.E + ' [' + [r.F, r.G, r.H, r.I].join(',') + ']');
   }
 }

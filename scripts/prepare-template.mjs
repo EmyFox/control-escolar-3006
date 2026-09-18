@@ -9,7 +9,7 @@ const sheet=workbook.worksheets[0];
 for(let r=12;r<=29;r++)for(let c=2;c<=12;c++)sheet.getCell(r,c).value=null;
 for(const cell of ['C8','E8','F8','G8','H8','I8','J8','K8','L8','D34','F34','K37','L37','K39','L39'])sheet.getCell(cell).value=null;
 sheet.getCell('E6').value='CENTRO DE SERVICIOS 3006 TUXPAN';
-sheet.getCell('E37').value='LIC. LUDIVINA MEZA GAMBOA';
+sheet.getCell('E37').value=''; // El responsable se configura en la app (Configuración) y se imprime al exportar.
 sheet.getCell('E39').value='DEL RESPONSABLE DE SOLICITUD';
 // ExcelJS omits shapes and image cropping. Preserve original OOXML drawing separately.
 const model=sheet.model;model.media=[];sheet.model=model;

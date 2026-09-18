@@ -9,7 +9,7 @@ function rowsOf(file,sheet){
   }
   return out;
 }
-const isReal=r=>r.E&&!/^MATRICULA$|^NOMBRE$|^NOTA:|^TOTAL|^FIRMA|LUDIVINA|REPONSABLE/i.test(r.E.trim())&&!/MATERIAS SOLICITADAS/.test([r.F,r.G,r.H,r.I].join());
+const isReal=r=>r.E&&!/^MATRICULA$|^NOMBRE$|^NOTA:|^TOTAL|^FIRMA|LIC\.|REPONSABLE/i.test(r.E.trim())&&!/MATERIAS SOLICITADAS/.test([r.F,r.G,r.H,r.I].join());
 // ANEXO 11
 const anexo=rowsOf('SOLICITUD DE EXAMENES TECNICA 76 OFICINA 3006.xlsx','CERRO AZUL').filter(isReal);
 console.log('ANEXO 11 reales='+anexo.length);

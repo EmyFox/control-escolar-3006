@@ -28,7 +28,8 @@ como respaldo.
   (Aprobado, No aprobado, No presentado, Pendiente).
 - **Exportación oficial:** Excel con fórmulas, matrícula y folios como texto (conserva
   ceros iniciales) y PDF horizontal tamaño legal con logos, notas y firmas.
-  Responsable fija: **LIC. LUDIVINA MEZA GAMBOA**; centro predeterminado:
+  Persona responsable: se configura en **Configuración → Datos predeterminados** y se
+  imprime en el Excel y el PDF; centro predeterminado:
   **CENTRO DE SERVICIOS 3006 TUXPAN**.
 - **Respaldo en la nube (Firebase):** la terminal local siempre manda; cada guardado
   se sube solo y un equipo vacío recupera el respaldo al abrir. Sin internet la app
