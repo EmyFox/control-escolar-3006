@@ -1,0 +1,1 @@
+{"identifier":"main","description":"Ventana local: guardar exportaciones elegidas por la responsable, abrir WhatsApp en el navegador y aplicar actualizaciones firmadas","windows":["main"],"permissions":["core:default","core:window:allow-destroy","core:window:allow-close","dialog:allow-save","dialog:allow-open","fs:allow-write-file","opener:default","updater:default"]}

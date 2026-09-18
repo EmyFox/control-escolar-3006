@@ -1,0 +1,51 @@
+# Dependencias y compilados
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Pruebas y reportes locales
+test-results/
+playwright-report/
+coverage/
+local-data/
+*.log
+
+# Variables de entorno (credenciales Firebase: jamás se publican)
+.env
+.env.*
+!.env.example
+
+# Datos personales y archivos operativos (protección de datos del alumnado)
+*.xlsx
+*.pdf
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+CEPA-*.json
+*RESPALDO*.json
+*respaldo*.json
+
+# Paquetes y binarios (se regeneran con `npm run release`)
+ENTREGA/
+releases/
+src-tauri/bundle/
+*.exe
+*.msi
+*.nsis.zip
+*.sig
+
+# Cachés de Firebase y del editor
+.firebase/
+.firebaserc.user.json
+firebase-debug.log
+database-debug.log
+firestore-debug.log
+ui-debug.log
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+.commandcode/

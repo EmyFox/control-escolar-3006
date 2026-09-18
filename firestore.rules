@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Respaldo de la Oficina 3006 (alumnos, solicitudes y ajustes) en un solo documento.
+    // Solo personal autenticado de la oficina. Activa Authentication en la
+    // consola de Firebase antes de publicar estas reglas.
+    match /cepa/{doc} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
