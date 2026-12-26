@@ -8,16 +8,37 @@ export const DOC_TYPES = ['Acta de nacimiento (original)','Acta de nacimiento (f
 export const PHOTO_KINDS = ['Identificación oficial (mayor de 18)','Fotografía infantil 1','Fotografía infantil 2','Foto de identificación','Fotografía'];
 const text = z.string().max(500);
 const id = z.string().min(1).max(100);
-export const studentSchema = z.object({id,name:z.string().trim().min(1).max(100),enrollment:z.string().trim().max(30),curp:z.string().trim().max(18),phone:text,email:text,site:text,notes:z.string().max(5000),face:z.array(z.number().min(-2).max(2)).length(128).optional(),createdAt:text,updatedAt:text});
+// Solo el nombre es obligatorio. La matrícula acepta cualquier texto, sin
+// formato, mínimo ni máximo, y puede repetirse; CURP, teléfono y correo son
+// datos opcionales que nunca bloquean el alta del alumno.
+export const studentSchema = z.object({id,name:z.string().trim().min(1).max(100),enrollment:z.string().trim(),curp:z.string().trim(),phone:text,email:text,site:text,notes:z.string().max(5000),face:z.array(z.number().min(-2).max(2)).length(128).optional(),createdAt:text,updatedAt:text});
 // Un borrador puede guardarse a medias: los módulos se exigen al exportar,
 // no al escribir. Así nunca te atrapa una captura incompleta.
-export const entrySchema = z.object({id,studentId:id,name:z.string().min(1).max(100),enrollment:z.string().max(30),firstRequest:z.boolean(),subjects:z.array(z.number().int().min(1).max(22)).max(4),deposit:z.string().max(100),payment:z.number().min(0).max(1000000),results:z.record(z.string(),z.enum(['Pendiente','Aprobado','No aprobado','No presentado']))}).superRefine((r,ctx)=>{if(new Set(r.subjects).size!==r.subjects.length)ctx.addIssue({code:'custom',message:'Hay módulos repetidos.'});if(r.firstRequest&&r.subjects.length>2)ctx.addIssue({code:'custom',message:'Primera solicitud: máximo dos módulos.'});});
-export const requestSchema = z.object({id,stage:z.string().trim().min(1).max(30),center:z.string().trim().max(100),site:z.string().trim().max(100),receipt:z.string().max(100),status:z.enum(['Borrador','Solicitada','Cerrada']),unsaved:z.boolean().optional(),entries:z.array(entrySchema),createdAt:text,updatedAt:text}).superRefine((r,c)=>{if(new Set(r.entries.map(e=>e.studentId)).size!==r.entries.length)c.addIssue({code:'custom',message:'Un alumno solo puede aparecer una vez en una solicitud.'});});
+export const entrySchema = z.object({id,studentId:id,name:z.string().min(1).max(100),enrollment:z.string(),firstRequest:z.boolean(),subjects:z.array(z.number().int().min(1).max(22)).max(4),deposit:z.string().max(100),payment:z.number().min(0).max(1000000),results:z.record(z.string(),z.enum(['Pendiente','Aprobado','No aprobado','No presentado']))}).superRefine((r,ctx)=>{if(new Set(r.subjects).size!==r.subjects.length)ctx.addIssue({code:'custom',message:'Hay módulos repetidos.'});if(r.firstRequest&&r.subjects.length>2)ctx.addIssue({code:'custom',message:'Primera solicitud: máximo dos módulos.'});});
+export const requestSchema = z.object({id,stage:z.string().trim().min(1).max(30),center:z.string().trim().max(100),site:z.string().trim().max(100),receipt:z.string().max(100),status:z.enum(['Borrador','Solicitada','Cerrada']),unsaved:z.boolean().optional(),entries:z.array(entrySchema),removed:z.array(z.string()).default([]),createdAt:text,updatedAt:text}).superRefine((r,c)=>{if(new Set(r.entries.map(e=>e.studentId)).size!==r.entries.length)c.addIssue({code:'custom',message:'Un alumno solo puede aparecer una vez en una solicitud.'});if(r.removed.some(x=>r.entries.some(e=>e.studentId===x)))c.addIssue({code:'custom',message:'Una fila no puede estar presente y quitada a la vez.'});});
 export const documentSchema = z.object({id,studentId:id,name:text,kind:text,mime:z.enum(['application/pdf','image/jpeg','image/png']),data:z.string().max(30000000),createdAt:text});
-export const stateSchema = z.object({version:z.literal(1),students:z.array(studentSchema),requests:z.array(requestSchema),documents:z.array(documentSchema),settings:z.object({center:z.string().min(1).max(100),site:text,responsible:z.string().trim().max(100).default(''),subjects:z.array(z.string().min(1).max(150)).length(22)}),updatedAt:text}).superRefine((s,c)=>{
+// `deleted` son las lápidas: los identificadores que este equipo borró a
+// propósito. La fusión con la nube las respeta para no resucitar alumnos,
+// solicitudes ni documentos. Es opcional para abrir respaldos anteriores.
+const tombstones = z.object({students:z.array(z.string()),requests:z.array(z.string()),documents:z.array(z.string())}).default({students:[],requests:[],documents:[]});
+const documentMeta = z.object({id,studentId:id,name:text,kind:text,mime:z.enum(['application/pdf','image/jpeg','image/png']),createdAt:text,path:text});
+// Papelera: lo borrado se guarda 30 días con su contenido completo. Los
+// documentos guardan su ruta en Cloud Storage: el archivo se conserva hasta que
+// la papelera caduca, y al restaurar el alumno se vuelve a descargar.
+const trash = z.object({
+ students:z.array(z.object({at:text,data:studentSchema})).default([]),
+ requests:z.array(z.object({at:text,data:requestSchema})).default([]),
+ documents:z.array(z.object({at:text,data:documentMeta})).default([]),
+}).default({students:[],requests:[],documents:[]});
+// Conflictos: cuando dos equipos capturaron cosas distintas del mismo registro,
+// se conservan las dos versiones. Nada se pierde aunque el reloj esté mal.
+const conflicts = z.object({
+ students:z.array(z.object({at:text,id,winner:studentSchema,loser:studentSchema,fields:z.array(z.string())})).default([]),
+ requests:z.array(z.object({at:text,id,winner:requestSchema,loser:requestSchema,fields:z.array(z.string())})).default([]),
+}).default({students:[],requests:[]});
+export const stateSchema = z.object({version:z.literal(1),students:z.array(studentSchema),requests:z.array(requestSchema),documents:z.array(documentSchema),deleted:tombstones,trash,conflicts,settings:z.object({center:z.string().min(1).max(100),site:text,responsible:z.string().trim().max(100).default(''),subjects:z.array(z.string().min(1).max(150)).length(22)}),updatedAt:text}).superRefine((s,c)=>{
  const students=new Set(s.students.map(x=>x.id));
  for(const collection of [s.students,s.requests,s.documents])if(new Set(collection.map(x=>x.id)).size!==collection.length)c.addIssue({code:'custom',message:'Identificadores duplicados.'});
- const enrollments=s.students.map(x=>normalize(x.enrollment)).filter(Boolean);if(new Set(enrollments).size!==enrollments.length)c.addIssue({code:'custom',message:'Matrículas duplicadas.'});
  if(s.documents.some(d=>!students.has(d.studentId))||s.requests.some(r=>r.entries.some(e=>!students.has(e.studentId))))c.addIssue({code:'custom',message:'Existe una referencia a un alumno inexistente.'});
 });
 export type Student=z.infer<typeof studentSchema>;
@@ -71,10 +92,12 @@ export function stagePassed(stage:string,ref=new Date()){const d=stageDate(stage
 export function stageCode(year:number,month:number,phase:string){if(!Number.isInteger(year)||year<2000||year>2099||!Number.isInteger(month)||month<1||month>12||!['A','B'].includes(phase))throw Error('Etapa inválida');return `${String(year).slice(-2)}${String(month).padStart(2,'0')}-${phase}`;}
 export function totals(entries:Entry[]){return {students:new Set(entries.map(e=>e.studentId)).size,exams:entries.reduce((n,e)=>n+e.subjects.length,0),payment:Math.round(entries.reduce((n,e)=>n+e.payment,0)*100)/100};}
 export function pages<T>(entries:T[],size=18):T[][] {return Array.from({length:Math.max(1,Math.ceil(entries.length/size))},(_,i)=>entries.slice(i*size,(i+1)*size));}
-export function emptyState():AppState{return {version:1,students:[],requests:[],documents:[],settings:{center:DEFAULT_CENTER,site:'',responsible:'',subjects:[...SUBJECTS]},updatedAt:now()};}
-export function newRequest(s:AppState):ExamRequest {const date=new Date();return {id:uid(),stage:stageCode(date.getFullYear(),date.getMonth()+1,'A'),center:s.settings.center,site:s.settings.site,receipt:'',status:'Borrador',entries:[],createdAt:now(),updatedAt:now()};}
+export function emptyState():AppState{return {version:1,students:[],requests:[],documents:[],deleted:{students:[],requests:[],documents:[]},trash:{students:[],requests:[],documents:[]},conflicts:{students:[],requests:[]},settings:{center:DEFAULT_CENTER,site:'',responsible:'',subjects:[...SUBJECTS]},updatedAt:now()};}
+export function newRequest(s:AppState):ExamRequest {const date=new Date();return {id:uid(),stage:stageCode(date.getFullYear(),date.getMonth()+1,'A'),center:s.settings.center,site:s.settings.site,receipt:'',status:'Borrador',entries:[],removed:[],createdAt:now(),updatedAt:now()};}
 export function newStudent(name=''):Student{return {id:uid(),name,enrollment:'',curp:'',phone:'',email:'',site:'',notes:'',createdAt:now(),updatedAt:now()};}
-export function validateExport(r:ExamRequest){requestSchema.parse(r);if(!r.entries.length)throw Error('Agrega al menos un alumno.');if(!r.site.trim())throw Error('Escribe la sede antes de exportar.');if(!r.center.trim())throw Error('Escribe el centro de servicios antes de exportar.');if(r.entries.some(e=>!e.enrollment.trim()))throw Error('Completa la matrícula de todos los alumnos antes de exportar.');if(r.entries.some(e=>!e.subjects.length))throw Error('Cada alumno necesita al menos un módulo antes de exportar.');}
+// La matrícula nunca bloquea: si falta, la celda sale vacía. Solo se exige
+// sede, centro y al menos un módulo por alumno.
+export function validateExport(r:ExamRequest){requestSchema.parse(r);if(!r.entries.length)throw Error('Agrega al menos un alumno.');if(!r.site.trim())throw Error('Escribe la sede antes de exportar.');if(!r.center.trim())throw Error('Escribe el centro de servicios antes de exportar.');if(r.entries.some(e=>!e.subjects.length))throw Error('Cada alumno necesita al menos un módulo antes de exportar.');}
 export const money=(n:number)=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
 export const EXAM_PRICE = 101;
 // Número para wa.me desde el teléfono capturado. En México se marca 52 +

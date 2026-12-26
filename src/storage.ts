@@ -4,8 +4,14 @@ import { emptyState, stateSchema, waNumber, type AppState } from './domain';
 const db = new Dexie('cepa-control-escolar-preview') as Dexie & {snapshots:Table<{id:number;payload:AppState},number>};
 db.version(1).stores({snapshots:'id'});
 export const native=isTauri();
-export async function loadState():Promise<AppState>{const raw=native?await invoke<string|null>('load_state'):(await db.snapshots.get(1))?.payload;return raw?stateSchema.parse(typeof raw==='string'?JSON.parse(raw):raw):emptyState();}
-export async function saveState(s:AppState){stateSchema.parse(s);if(native)await invoke('save_state',{payload:JSON.stringify(s)});else await db.snapshots.put({id:1,payload:s});}
+// La versión web NO guarda copia local: lee y escribe siempre en la nube, para
+// mostrar lo más actualizado aunque otra computadora haya capturado al momento.
+export const cloudOnly=!native;
+export async function loadState():Promise<AppState>{if(cloudOnly)return emptyState();const raw=native?await invoke<string|null>('load_state'):(await db.snapshots.get(1))?.payload;return raw?stateSchema.parse(typeof raw==='string'?JSON.parse(raw):raw):emptyState();}
+export async function saveState(s:AppState){stateSchema.parse(s);if(cloudOnly)return;if(native)await invoke('save_state',{payload:JSON.stringify(s)});else await db.snapshots.put({id:1,payload:s});}
+// Copia anterior que SQLite conserva de cada guardado: permite deshacer un
+// cambio equivocado sin depender de la nube.
+export async function loadPreviousState():Promise<AppState|null>{if(!native)return null;const raw=await invoke<string|null>('load_previous_state');return raw?stateSchema.parse(JSON.parse(raw)):null;}
 export async function saveFile(bytes:Uint8Array,name:string,mime:string){
  if(native){const {save}=await import('@tauri-apps/plugin-dialog');const {writeFile}=await import('@tauri-apps/plugin-fs');const path=await save({defaultPath:name,filters:[{name:name.split('.').pop()!.toUpperCase(),extensions:[name.split('.').pop()!]}]});if(!path)return false;await writeFile(path,bytes);return true;}
  const url=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:mime}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);return true;

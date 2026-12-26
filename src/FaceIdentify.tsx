@@ -42,7 +42,7 @@ export default function FaceIdentify({ data, run, onClose, onOpen }: { data: App
       <section><h3><span className="step">1</span> Pon la foto de la persona</h3>
         <p className="muted">La recorto sola, centrada en su cara, como foto de expediente.</p>
         {probe && <img className="identify-preview" src={probe} alt="Foto para identificar" />}
-        <div className="actions"><button className="button" onClick={() => picker.current?.click()}><Upload size={16} /> Adjuntar foto</button><button className="button" onClick={takeScan}><ScanLine size={16} /> Escanear foto</button></div>
+        <div className="actions"><button className="button" onClick={() => picker.current?.click()}><Upload size={16} /> Adjuntar foto</button>{native&&<button className="button" onClick={takeScan}><ScanLine size={16} /> Escanear foto</button>}</div>
         <input ref={picker} hidden type="file" accept=".jpg,.jpeg,.png" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) takeFile(f); }} />
       </section>
       <section><h3><span className="step">2</span> Busca a quién se parece</h3>

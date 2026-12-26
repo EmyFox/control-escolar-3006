@@ -1,0 +1,43 @@
+# Publicación de la versión web en Netlify.
+# El actualizador de la aplicación de escritorio sigue viviendo en Firebase
+# Hosting (https://oficina-3006.web.app/updates): este archivo no lo toca.
+#
+# Antes de publicar, configura en Netlify → Site configuration → Environment
+# variables (las mismas del archivo .env, que nunca se sube al repositorio):
+#   VITE_FIREBASE_API_KEY
+#   VITE_FIREBASE_AUTH_DOMAIN
+#   VITE_FIREBASE_PROJECT_ID
+#   VITE_FIREBASE_STORAGE_BUCKET
+#   VITE_FIREBASE_SENDER_ID
+#   VITE_FIREBASE_APP_ID
+#   VITE_FIREBASE_MEASUREMENT_ID (opcional)
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Aplicación de una sola página: cualquier ruta entrega index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# El HTML nunca se guarda en caché: así una versión nueva aparece al instante.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+# Los recursos con hash de contenido sí pueden guardarse para siempre.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/models/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs/promises';
 import {emptyState,newStudent} from '../src/domain';
+test.beforeEach(async({page})=>{await page.addInitScript(()=>localStorage.setItem('cepa-sin-login','1'));});
 test('alta, solicitud, persistencia, archivos e historial',async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');await expect(page.getByRole('heading',{name:'Todo listo para la siguiente etapa.'})).toBeVisible();

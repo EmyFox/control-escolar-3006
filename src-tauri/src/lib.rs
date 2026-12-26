@@ -23,7 +23,10 @@ fn write_snapshot(db:&mut Connection,payload:&str)->Result<(),String>{
  tx.commit().map_err(|e|e.to_string())
 }
 #[tauri::command]
-fn load_state(db:tauri::State<Database>)->Result<Option<String>,String>{db.0.lock().map_err(|e|e.to_string())?.query_row("SELECT payload FROM app_state WHERE id=1",[],|r|r.get(0)).optional().map_err(|e|e.to_string())}
+fn load_state(db:tauri::State<Database>)->Result<Option<String>,String>{read_state(&db.0,"app_state")}
+#[tauri::command]
+fn load_previous_state(db:tauri::State<Database>)->Result<Option<String>,String>{read_state(&db.0,"previous_state")}
+fn read_state(db:&Mutex<Connection>,table:&str)->Result<Option<String>,String>{db.lock().map_err(|e|e.to_string())?.query_row(&format!("SELECT payload FROM {table} WHERE id=1"),[],|r|r.get(0)).optional().map_err(|e|e.to_string())}
 #[tauri::command]
 fn save_state(payload:String,db:tauri::State<Database>)->Result<(),String>{let mut connection=db.0.lock().map_err(|e|e.to_string())?;write_snapshot(&mut connection,&payload)}
 #[tauri::command]
@@ -76,13 +79,14 @@ pub fn run(){
   .plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_fs::init()).plugin(tauri_plugin_opener::init())
   .plugin(tauri_plugin_updater::Builder::new().build())
   .setup(|app|{let path=data_directory(app.handle()).map_err(std::io::Error::other)?;std::fs::create_dir_all(&path)?;let db=open_db(&path.join("cepa.sqlite")).map_err(std::io::Error::other)?;app.manage(Database(Mutex::new(db)));Ok(())})
-  .invoke_handler(tauri::generate_handler![load_state,save_state,storage_location,list_scanners,scan_document])
+  .invoke_handler(tauri::generate_handler![load_state,load_previous_state,save_state,storage_location,list_scanners,scan_document])
   .run(tauri::generate_context!()).expect("No se pudo iniciar CEPA Control Escolar");
 }
 #[cfg(test)]
 mod tests{
  use super::*;
  #[test] fn sqlite_persists_and_keeps_previous_snapshot(){let mut db=open_db(std::path::Path::new(":memory:")).unwrap();write_snapshot(&mut db,r#"{"version":1,"students":[]}"#).unwrap();write_snapshot(&mut db,r#"{"version":1,"students":["test"]}"#).unwrap();let old:String=db.query_row("SELECT payload FROM previous_state",[],|r|r.get(0)).unwrap();assert!(old.contains("\"students\":[]"));assert!(write_snapshot(&mut db,"invalid").is_err());let current:String=db.query_row("SELECT payload FROM app_state",[],|r|r.get(0)).unwrap();assert!(current.contains("test"));}
+ #[test] fn previous_state_can_be_recovered(){let mut db=open_db(std::path::Path::new(":memory:")).unwrap();write_snapshot(&mut db,r#"{"version":1,"students":["antes"]}"#).unwrap();write_snapshot(&mut db,r#"{"version":1,"students":["despues"]}"#).unwrap();let guard=std::sync::Mutex::new(db);assert!(read_state(&guard,"app_state").unwrap().unwrap().contains("despues"));assert!(read_state(&guard,"previous_state").unwrap().unwrap().contains("antes"));let empty=std::sync::Mutex::new(open_db(std::path::Path::new(":memory:")).unwrap());assert!(read_state(&empty,"previous_state").unwrap().is_none());}
  #[cfg(windows)]
  #[test] fn scanner_output_ignores_powershell_preamble(){assert_eq!(extract_json("[{\"id\":\"x\"}]\r\n"),"[{\"id\":\"x\"}]");assert_eq!(extract_json("\u{feff}[{\"id\":\"x\"}]"),"[{\"id\":\"x\"}]");let clixml="#< CLIXML\n<Objs><Obj>ruido</Obj></Objs>[{\"id\":\"x\",\"name\":\"EPSON\"}]";assert_eq!(extract_json(clixml),"[{\"id\":\"x\",\"name\":\"EPSON\"}]");let scan="aviso previo\n{\"mime\":\"image/jpeg\",\"data\":\"QUJD\"}  ";assert_eq!(extract_json(scan),"{\"mime\":\"image/jpeg\",\"data\":\"QUJD\"}");assert!(serde_json::from_str::<serde_json::Value>(extract_json(clixml)).is_ok());}
 }

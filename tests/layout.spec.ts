@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {emptyState,newStudent,newRequest,uid} from '../src/domain';
+test.beforeEach(async({page})=>{await page.addInitScript(()=>localStorage.setItem('cepa-sin-login','1'));});
 
 async function checkLayout(page:Page,name:string){
  await page.waitForTimeout(400);

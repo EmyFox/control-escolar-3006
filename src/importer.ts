@@ -22,7 +22,7 @@ export async function importWorkbooks(files:{name:string;bytes:ArrayBuffer}[],ba
     if(firstRequest&&unique.length>2){warnings.push(`${file.name}, fila ${r}: solicitud omitida; primera solicitud con más de dos módulos.`);continue;}
     if(request.entries.some(e=>e.studentId===student!.id)){warnings.push(`${file.name}, fila ${r}: fila duplicada omitida; revisa los módulos en el original.`);continue;}
     const deposit=get(`K${r}`);if(get(`L${r}`))warnings.push(`${file.name}, fila ${r}: hay contenido en FIRMA; revisa si pertenece al folio. No se movió automáticamente.`);
-    if(!enrollment||!deposit)warnings.push(`${file.name}, fila ${r}: falta ${!enrollment?'matrícula':'folio de depósito'}; complétalo antes de exportar.`);
+    if(!enrollment||!deposit)warnings.push(`${file.name}, fila ${r}: ${!enrollment?'sin matrícula; se exportará con la celda vacía':'sin folio de depósito (es opcional)'}.`);
     request.entries.push({id:uid(),studentId:student.id,name,enrollment,firstRequest,subjects:unique,deposit,payment:0,results:{}});
    }
    if(request.entries.length){
