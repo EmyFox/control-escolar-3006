@@ -5,7 +5,7 @@
 //   node scripts/export-firebase.mjs estado                  # ver qué hay en la nube
 //
 // Requiere un solo requisito: que las reglas de Firestore y Storage permitan
-// lectura/escritura a esta terminal (ver REGLAS-FIREBASE.md).
+// lectura/escritura a esta terminal (ver docs/firebase.md).
 import { readFile, writeFile } from 'node:fs/promises';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';

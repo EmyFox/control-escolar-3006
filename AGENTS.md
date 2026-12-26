@@ -12,6 +12,12 @@ IndexedDB; está separada de la app de escritorio.
 Comunicación con el usuario en español formal. Preserva las convenciones y el diseño
 existentes antes de proponer cambios.
 
+Documentación de referencia: `README.md` (entrada), `docs/arquitectura.md` (capas,
+módulos, nube), `docs/modelo-de-datos.md` (`AppState`, SQLite, Firestore, Storage),
+`docs/desarrollo.md` (comandos, pruebas, convenciones), `docs/operacion.md` (instalación,
+respaldos, releases) y `docs/firebase.md` (reglas y proyecto). Si cambias código o
+flujo, actualiza el documento que corresponda en `docs/`.
+
 ## Comandos de trabajo
 
 ```powershell
@@ -95,6 +101,7 @@ de versiones anteriores.
 
 ## Estructura relevante
 
+- `docs/`: documentación técnica y operativa (índice en `docs/README.md`).
 - `src/updater.ts`: módulo de actualización (revisión automática al abrir y manual).
 - `src/Settings.tsx`: tarjeta «Actualizaciones» con el interruptor y el botón de búsqueda.
 - `scripts/release.mjs`: compila, firma, arma `latest.json` y prepara el despliegue.
