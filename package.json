@@ -1,9 +1,9 @@
 {
-  "name": "oficina-3006",
+  "name": "control-escolar-3006",
   "private": true,
   "version": "0.5.7",
   "description": "Control escolar de la Oficina 3006 (Preparatoria Abierta, Tuxpan, Veracruz): solicitudes de examen, expedientes digitales y respaldo en la nube.",
-  "license": "GPL-3.0-only",
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

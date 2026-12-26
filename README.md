@@ -14,7 +14,7 @@ solo como respaldo.
 > trabajo, respaldos, instaladores y credenciales están excluidos a propósito
 > (ver [`SECURITY.md`](SECURITY.md) y `.gitignore`).
 
-**Repositorio:** `EmyFox/oficina-3006` · **App:** Tauri 2 + React 19 + TypeScript + SQLite · **Licencia:** GPL-3.0
+**Repositorio:** `EmyFox/control-escolar-3006` · **App:** Tauri 2 + React 19 + TypeScript + SQLite · **Licencia:** uso con permiso (ver [`LICENSE`](LICENSE))
 
 ## Funcionalidades
 
@@ -39,6 +39,23 @@ solo como respaldo.
   `https://oficina-3006.web.app/updates/latest.json` con paquetes firmados.
 - **Accesibilidad** — letra grande, alto contraste, controles de al menos 48 px y
   foco visible reforzado.
+
+## Retos técnicos del proyecto
+
+- **Sincronización offline-first sin pérdida de datos:** cada escritura en la
+  nube es una transacción de Firestore que lee, fusiona (`merge.ts`) y escribe;
+  los campos vacíos nunca pisan datos capturados, las lápidas impiden resucitar
+  borrados y los conflictos quedan visibles para resolverse con un clic.
+- **Escritorio nativo con Tauri 2 + Rust:** SQLite en modo WAL con instantánea
+  anterior para deshacer, instancia única, escáner WIA por PowerShell,
+  actualizador firmado y compilación NSIS.
+- **Exportación oficial:** plantilla Excel con fórmulas y OOXML (ExcelJS),
+  conservando matrícula y folios como texto, y PDF legal horizontal con
+  `pdf-lib`.
+- **Calidad:** 43 pruebas unitarias (Vitest), 3 pruebas Rust y pruebas E2E con
+  Playwright; compilación TypeScript estricta.
+- **Privacidad por diseño:** el repositorio excluye Excel reales, respaldos,
+  instaladores y credenciales; los datos personales viven en la oficina.
 
 ## Tecnología
 
@@ -117,7 +134,7 @@ de pruebas usa datos sintéticos.
 ```text
 src/          React + TypeScript (vistas, dominio, nube, exportación)
 src-tauri/    Backend Rust (SQLite, escáner WIA, updater) y configuración Tauri
-scripts/      release.mjs, native-smoke.mjs, export-firebase.mjs y utilidades internas
+scripts/      release.mjs (empaquetado firmado), native-smoke.mjs, export-firebase.mjs
 tests/        Pruebas E2E de Playwright
 public/       Modelos de rostro y plantillas (sin datos)
 docs/         Documentación técnica y operativa
@@ -125,5 +142,8 @@ docs/         Documentación técnica y operativa
 
 ## Licencia
 
-GPL-3.0 (ver [`LICENSE`](LICENSE)). Si otra oficina o plantel adapta este
-sistema, sus mejoras deben compartirse bajo la misma licencia.
+**Uso con permiso — todos los derechos reservados.** Ver [`LICENSE`](LICENSE).
+El código se publica únicamente para consulta y evaluación de portafolio;
+cualquier uso (comercial, institucional, interno o en producción), copia,
+modificación o distribución requiere autorización previa y por escrito del
+autor. Las dependencias de terceros conservan sus propias licencias.

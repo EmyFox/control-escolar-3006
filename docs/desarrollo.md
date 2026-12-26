@@ -71,8 +71,7 @@ sesión de Firebase Auth).
 ├── scripts/                Automatización y utilidades operativas
 │   ├── release.mjs         Flujo de release firmado
 │   ├── native-smoke.mjs    Humo del ejecutable debug con datos aislados
-│   ├── export-firebase.mjs Subir/bajar/estado del respaldo JSON
-│   └── check-*.mjs, inspect-*.mjs, *-consolidado.*, dump-excels.mjs, …  (uso interno)
+│   └── export-firebase.mjs Subir/bajar/estado del respaldo JSON
 ├── tests/                  Playwright: layout.spec.ts, workflow.spec.ts
 ├── public/                 Modelos de rostro y plantillas (sin datos)
 ├── docs/                   Esta documentación
@@ -122,16 +121,18 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 - **Idioma:** código y documentación en español; nombres de funciones y tipos en
   inglés cuando ya es la convención del archivo (`AppState`, `mergeStates`).
 
-## Scripts operativos
+## Scripts
 
-Los `scripts/check-*.mjs`, `inspect-*.mjs`, `sense-check*.mjs`,
-`dump-excels.mjs`, `contrast-excels.mjs`, `build-consolidado.mjs`,
-`publish-consolidado.mjs`, `prepare-template.mjs`, `validate-consolidado.ts`,
-`verify-cloud.mjs` e `inspect.py` son **herramientas internas** que se usaron
-para migrar/verificar los Excel reales de la oficina. Muchas leen `.xlsx`
-privados de la raíz (ignorados por git) y no forman parte del runtime. Si no
-estás migrando datos, no las necesitas. `export-firebase.mjs`, `release.mjs` y
-`native-smoke.mjs` sí son de uso corriente.
+El repositorio incluye solo tres scripts de uso corriente:
+
+| Script | Para qué sirve |
+|---|---|
+| `scripts/release.mjs` | Compila, firma el instalador NSIS, archiva en `releases/<versión>/` y escribe `dist/updates/latest.json`. |
+| `scripts/native-smoke.mjs` | Prueba de humo del ejecutable debug con datos aislados (Playwright). |
+| `scripts/export-firebase.mjs` | Sube, baja o consulta el respaldo JSON contra Firestore/Storage (`estado`, `subir`, `bajar`). |
+
+Las utilidades de migración de Excel que se usaron una sola vez (leían los
+`.xlsx` privados de la oficina) no forman parte del repositorio.
 
 ## Publicar una versión
 
